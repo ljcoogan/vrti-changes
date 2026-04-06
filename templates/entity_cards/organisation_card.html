@@ -1,0 +1,213 @@
+{% extends "navbar_base.html" %}
+
+{% block title %} {{resource_label}} {% endblock %}
+
+{% block head %}
+    <script src="{{url_for('static', filename='js/treasury_links.js')}}?v={{ config['STATIC_VERSION'] }}"></script>
+    <script src="{{url_for('static', filename='js/organisation_card.js')}}?v={{ config['STATIC_VERSION'] }}"></script>
+    <script src="{{url_for('static', filename='js/office_hierarchy.js')}}?v={{ config['STATIC_VERSION'] }}"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/noUiSlider/15.7.1/nouislider.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/wnumb/1.2.0/wNumb.min.js"></script>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/person_card.css') }}?v={{ config['STATIC_VERSION'] }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/search_results.css') }}?v={{ config['STATIC_VERSION'] }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/office_hierarchy.css') }}?v={{ config['STATIC_VERSION'] }}">
+
+    <style>
+        .badge-subtle {
+            display: inline-block;
+            font-size: 0.85rem;
+            padding: 0.3em 0.6em;
+            line-height: 1.2;
+            border-radius: 0.3rem;
+            background-color: #f8f9fa;
+            color: #6c757d;
+            border: 1px solid #dee2e6;
+            transition: background-color 0.2s, color 0.2s;
+            text-decoration: none;
+        }
+
+        @media (hover: hover) {
+            .nav-link:hover {
+                color: #333;
+            }
+
+            .button-primary:hover {
+                background-color: #0056b3;
+            }
+
+            .badge-subtle:hover {
+                background-color: #e2e6ea;
+                color: #343a40;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+    {% include "breadcrumb.html" %}
+
+    <section>
+        <div class="container my-2 mt-4">
+            <div class="row">
+                <div class="col-lg-7 d-flex flex-column">
+                    <!-- Top: Icon and label -->
+                    <div class="mb-2">
+                        <div class="d-flex align-items-center">
+                            <small style="font-weight: 500; font-size: 14px; line-height: 1;" class="text-dark-green">Organisation</small>
+                        </div>
+                    </div>
+
+                    <!-- Name -->
+                    <h1 class="heading-42 pb-2 resource-name fw-bold">{{ resource_label }}</h1>
+
+                    <!-- Synonyms / Also known as -->
+                    {% set synonyms = query_results.get("SynonymLabel", []) %}
+                    {% if synonyms %}
+                    <p class="text-muted mb-3" style="font-size: 0.95rem;">Also known as: {{ synonyms | join(', ') }}</p>
+                    {% endif %}
+
+                    <!-- Note -->
+                    {% set note = generate_natural_language_text(query_results.get("Note")) %}
+                    {% if note %}
+                    <p class="text-muted mb-3" style="font-size: 0.95rem;">{{ note }}</p>
+                    {% endif %}
+
+                    <!-- Spacer to push content to bottom -->
+                    <div class="flex-grow-1 d-none d-md-block"></div>
+
+                    <!-- Bottom row: tags left, buttons right -->
+                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                        <div class="d-flex flex-wrap align-items-center w-100">
+                            <!-- Tags (always left) -->
+                            <div id="repository-card" class="d-flex flex-wrap gap-2 mb-2">
+                                <div id="repository-badges" class="d-flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <!-- Spacer grows to push buttons right on desktop -->
+                            <div class="flex-grow-1 d-none d-lg-block"></div>
+
+                            <!-- Buttons: left on mobile, right on desktop (via spacer) -->
+                            <div class="d-flex gap-2 mt-2 mt-lg-0 mb-2">
+                                <a href="{{resource_uri}}" class="text-green" id="resource-uri" target="_blank" style="display: none" data-uri="{{ resource_uri }}">
+                                    {{resource_uri}}
+                                </a>
+                                <button type="button" class="btn2 d-flex align-items-center copy-uri">
+                                    <i class="bi bi-link-45deg me-1"></i> Copy URI
+                                </button>
+                                <button type="button" class="btn2 d-flex align-items-center" data-bs-toggle="modal" data-bs-target="#citeModal" data-bs-backdrop="false">
+                                    <i class="bi bi-bookmark me-1"></i> Cite this
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                {% set founded_lower_year = generate_natural_language_text(query_results.get("FoundedLowerYear")) %}
+                {% set founded_upper_year = generate_natural_language_text(query_results.get("FoundedUpperYear")) %}
+                {% set dissolved_lower_year = generate_natural_language_text(query_results.get("DissolvedLowerYear")) %}
+                {% set dissolved_upper_year = generate_natural_language_text(query_results.get("DissolvedUpperYear")) %}
+
+                <div class="col flex-grow-1 border-start ps-3 sm-my-1">
+                    {% if founded_lower_year or founded_upper_year %}
+                    <div class="row mb-3">
+                        <div class="col">
+                            <small class="text-muted d-block mb-1">Date Range</small>
+                            <small class="fw-bold">
+                                {% if founded_lower_year and dissolved_upper_year %}
+                                    c. {{ founded_lower_year }} – {{ dissolved_upper_year }}
+                                {% elif founded_lower_year %}
+                                    Founded c. {{ founded_lower_year }}
+                                {% elif dissolved_upper_year %}
+                                    Dissolved c. {{ dissolved_upper_year }}
+                                {% endif %}
+                            </small>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Contributor -->
+                    {% set contributor_label = get_query_value(query_results, "ContributorLabel") %}
+                    {% if contributor_label %}
+                    <div class="row">
+                        <div class="col">
+                            <small class="text-muted d-block mb-1">Contributor</small>
+                            <small class="fw-bold">{{ contributor_label }}</small>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="row py-2 my-3 border-top border-bottom align-items-center">
+                <!-- Buttons Column -->
+                <div class="col-lg-10 col-12 mb-3 mb-lg-0">
+                    <div class="d-flex flex-wrap align-items-center">
+                        {% set outward_links = [
+                            {"label": "Wikidata Page", "sparql_var": "WikidataPage"},
+                        ] %}
+
+                        {% include "entity_cards/outward_links.html" %}
+
+                        {# Button to scroll to the section with treasury records related to the resource #}
+                        <a href="#treasury-items-section" class="btn-entity-card scroll-link treasury-links-info"
+                           data-toggle="tooltip" title="View treasury records related to this resource" style="display: none;">
+                            View <span class="treasury-link-count">0</span> Linked Records
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Copyright Column -->
+                <div class="col-lg-2 col-12 text-lg-end text-start">
+                    <img src="/static/images/copyright-icon.png" alt="Copyright Icon" style="width: 113.98px; height: 40px;">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# Knowledge Panel section displaying generated text and info table #}
+    <section class="mb-5">
+        <div class="container pt-3">
+            <div class="row" id="knowledge-panel">
+                {# Left column: displays natural language summary based on resource URI and query results #}
+                <div class="col-lg-6 mt-2 green-links">
+                    <h1 class="pb-2 heading-24">Knowledge Panel</h1>
+                    {% set natural_language = create_natural_language(resource_uri, query_results) %}
+                    {{ natural_language | safe }}
+                </div>
+
+                {# Right column: includes a template to render the resource's information table #}
+                <div class="col-lg-6 mt-2 sm-my-3">
+                    {% include "entity_cards/info_table.html" %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    {# Office Hierarchy Section #}
+    <section id="hierarchy-section" class="mb-5" style="display: none;">
+        <div class="container section-divider">
+            <div class="section-header">
+                <h1 class="heading-36">Office Hierarchy</h1>
+                <p class="txt-intro">
+                    Offices and office holders associated with {{ resource_label }}
+                </p>
+            </div>
+            <div id="hierarchy-container"></div>
+        </div>
+    </section>
+
+    <script>
+    $(function() {
+        var orgUri = {{ resource_uri|tojson }};
+        var orgId = orgUri.replace('https://kg.virtualtreasury.ie/org/', '')
+                         .replace('https://kg.virtualtreasury.ie/organisation/', '');
+        var orgName = {{ resource_label|tojson }};
+        OfficeHierarchy.initForOrganisation('hierarchy-container', orgId, orgName, orgUri);
+    });
+    </script>
+
+    {% include "treasury_links_table.html" %}
+    {% include "glossary_side_bar.html" %}
+    {% include "cite_modal.html" %}
+{% endblock %}

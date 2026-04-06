@@ -1,0 +1,11 @@
+VRTI_ID,Name,Synonyms,Founded_Earliest,Founded_Latest,Dissolved_Earliest,Dissolved_Latest,Country,Has_Subordinate,Is_Composed_Of,Is_Succeeded_By_Org,Is_Succeeded_By_Event,Is_Merged_Into_Org,Is_Merged_Into_Event,Is_Split_Into_Org,Is_Split_Into_Event,FAST_Topical_Terms,VRTI_Topical_Terms,Citation_Text,Citation_URL,Original_Contributor_Text,Original_Contributor_URL,Identical_Entity_URI,Wikidata_URI,External_ID,Image_URI,Comment
+10001,Chief Governor,Lord Justice;Lord Lieutenant; Lord Deputy; Justiciar,,,,,,"10002, 10003, 10004, 10005, 10009, 10010",,,,,,,,,,,,,,,,,,
+10002,Chancery,,,,,,,,,,,,,,,,,,,,,,,,,
+10003,Court of King's Bench,Court of Chief Place; Queen's Bench,,,,,,,,,,,,,,,,,,,,,,,,
+10004,Court of Common Pleas,,,,,,,,,,,,,,,,,,,,,,,,,
+10005,Exchequer of Ireland,,1210-01-01,1210-12-31,1817-01-01,1817-12-31,Ireland,"10006,10007","10006, 10007",,,10008,,,,,,,,"H., M. T. (1932). ""Review: History of the Financial Administration of Ireland to 1817 by T. J. Kiernan"". Irish Province of the Society of Jesus.",,,https://www.wikidata.org/wiki/Q5419618,,,
+10006,Great Exchequer,Upper Exchequer;Superior Exchequer,1210-01-01,1210-12-31,1817-01-01,1817-12-31,Ireland,,,,,,,,,,,,,"H., M. T. (1932). ""Review: History of the Financial Administration of Ireland to 1817 by T. J. Kiernan"". Irish Province of the Society of Jesus.",,,,,,
+10007,Small Exchequer,Lower Exchequer;Inferior Exchequer,1210-01-01,1210-12-31,1817-01-01,1817-12-31,Ireland,,,,,,,,,,,,,"H., M. T. (1932). ""Review: History of the Financial Administration of Ireland to 1817 by T. J. Kiernan"". Irish Province of the Society of Jesus.",,,,,,
+10008,Exchequer of England,His Majesty's Exchequer,,1110-12-31,,,England,,,,,,,,,,,,,"Thomas, Francis Sheppard (1848). The Ancient Exchequer of England; the Treasury; and Origin of the Present Management of the Exchequer and Treasury of Ireland. J. Petheram. OCLC 465938569.",https://search.worldcat.org/title/465938569,,,,,
+10009,Law Officers,,,,,,,,,,,,,,,,,,,,,,,,,
+10010,Revenue Commissioners,,,,,,,,,,,,,,,,,,,,,,,,,

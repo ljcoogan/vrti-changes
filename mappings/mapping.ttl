@@ -1,0 +1,2275 @@
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix dct: <http://purl.org/dc/terms/> .
+@prefix cidoc: <http://erlangen-crm.org/current/> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix vrti: <https://www.w3id.org/virtual-treasury/ontology#> .
+@prefix vrtivocab: <https://www.w3id.org/virtual-treasury/vocabulary#> .
+@prefix wikidata: <http://www.wikidata.org/prop/direct/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix schema: <http://schema.org/>.
+
+### PERSON MAPPINGS ###
+
+<#Person>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery
+        """
+		SELECT
+		VRTI_ID,
+		CASE
+            WHEN (NORMALISED_FORENAME IS NOT NULL AND NORMALISED_SURNAME IS NOT NULL) THEN CONCAT(NORMALISED_SURNAME, '_', NORMALISED_FORENAME)
+            WHEN (NORMALISED_FORENAME IS NULL AND NORMALISED_SURNAME IS NOT NULL) THEN NORMALISED_SURNAME
+            WHEN (NORMALISED_FORENAME IS NOT NULL AND NORMALISED_SURNAME IS NULL) THEN NORMALISED_FORENAME
+        END AS NAME,
+        CASE
+            WHEN CENTURY IS NULL THEN NULL
+            WHEN UPPER(SUBSTRING(REPLACE(TRIM(CENTURY), ' ', ''), 1, 1)) = 'C' THEN SUBSTRING(REPLACE(TRIM(CENTURY), ' ', ''), 2)
+            ELSE REPLACE(TRIM(CENTURY), ' ', '')
+        END AS CENTURY,
+		ERA,
+		CASEWHEN(GENDER='M', 'Male', CASEWHEN(GENDER='F', 'Female', NULL)) AS GENDER,
+		DICTIONARY_OF_IRISH_BIOGRAPHY
+		FROM PEOPLE
+        WHERE VRTI_ID IS NOT NULL
+        """
+    ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/person/{NAME}_c{CENTURY}/{VRTI_ID}" ;
+		rr:class cidoc:E21_Person ;
+	] ;
+	
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P1_is_identified_by ;
+		rr:objectMap [
+			rr:parentTriplesMap <#NormalisedAppellationsCombined> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+	
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P1_is_identified_by ;
+		rr:objectMap [
+			rr:parentTriplesMap <#NormalizedAppellationsForename> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+	
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P1_is_identified_by ;
+		rr:objectMap [
+			rr:parentTriplesMap <#NormalizedAppellationsSurname> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:objectMap [
+			rr:template "https://www.w3id.org/virtual-treasury/ontology#{GENDER}" ;
+		] ;
+	] ;
+	
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:objectMap [
+			rr:template "https://www.w3id.org/virtual-treasury/vocabulary#{GENDER}" ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+			rr:predicate cidoc:P1_is_identified_by ;
+			rr:objectMap [
+				rr:parentTriplesMap <#VrtiID> ;
+				rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;	
+	] ;
+	
+	rr:predicateObjectMap [
+		rr:predicate rdfs:label ;
+		rr:objectMap [
+			rr:template "{NAME}" ; rr:termType rr:Literal ;
+		] ;
+	] ;
+		
+	rr:predicateObjectMap [
+		rr:predicate dct:contributor , prov:wasAttributedTo ;
+		rr:objectMap [
+			rr:parentTriplesMap <#CONTRIBUTOR> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P71i_is_listed_in ;
+		rr:objectMap [
+			rr:column "DICTIONARY_OF_IRISH_BIOGRAPHY" ;
+			rr:termType rr:IRI ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate vrti:VRTI_ERA ;
+		rr:objectMap [
+			rr:template "https://www.w3id.org/virtual-treasury/vocabulary#{ERA}" ;
+			rr:termType rr:IRI ;
+		] ;
+	] ;
+.
+
+
+<#NormalisedAppellationsCombined>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery
+        """
+		SELECT 
+		VRTI_ID, 
+		NORMALISED_SURNAME,
+		NORMALISED_FORENAME
+		FROM PEOPLE WHERE NORMALISED_SURNAME IS NOT NULL AND NORMALISED_SURNAME NOT LIKE ''
+        """
+    ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/normalised-appellation-surname-forename/{NORMALISED_SURNAME}_{NORMALISED_FORENAME}" ;
+		rr:class cidoc:E41_Appellation ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate rdfs:label ;
+		rr:objectMap [ rr:template "{NORMALISED_SURNAME}, {NORMALISED_FORENAME}" ; rr:termType rr:Literal ; ] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:object vrtivocab:Person-Name ;
+	] ;
+	
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:object vrtivocab:Name ;
+	] ;
+
+.
+
+<#NormalizedAppellationsForename>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery 
+        """
+		SELECT 
+		VRTI_ID, 
+		NORMALISED_SURNAME,
+		NORMALISED_FORENAME
+		FROM PEOPLE WHERE NORMALISED_SURNAME IS NOT NULL AND NORMALISED_SURNAME NOT LIKE ''
+        """
+    ] ;
+		
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/normalized-appellation-forename/{NORMALISED_FORENAME}" ;
+		rr:class cidoc:E41_Appellation ; ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate rdfs:label ;
+		rr:objectMap [ rr:column "NORMALISED_FORENAME" ; ] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:object vrti:Forename ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P139_has_alternative_form ;
+		rr:objectMap [
+			rr:parentTriplesMap <#PersonForenameVariant> ;
+			rr:joinCondition [ rr:child "NORMALISED_FORENAME" ; rr:parent "FORENAME_KEY" ; ] ;
+		] ;
+	] ;
+
+.
+
+<#NormalizedAppellationsSurname>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery 
+        """
+		SELECT 
+		VRTI_ID, 
+		NORMALISED_SURNAME,
+		NORMALISED_FORENAME
+		FROM PEOPLE WHERE NORMALISED_SURNAME IS NOT NULL AND NORMALISED_SURNAME NOT LIKE ''
+        """
+    ] ;
+		
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/normalized-appellation-surname/{NORMALISED_SURNAME}" ;
+		rr:class cidoc:E41_Appellation ; ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate rdfs:label ;
+		rr:objectMap [ rr:column "NORMALISED_SURNAME" ; ] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:object vrti:Surname ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P139_has_alternative_form ;
+		rr:objectMap [
+			rr:parentTriplesMap <#PersonSurnameVariant> ;
+			rr:joinCondition [ rr:child "NORMALISED_SURNAME" ; rr:parent "SURNAME_KEY" ; ] ;
+		] ;
+	] ;
+
+.
+
+<#PersonForenameVariant>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            NORMALISED_FORENAME AS FORENAME_KEY,
+            TRIM(FORENAME_VARIANT) AS VARIANT
+        FROM PEOPLE
+        WHERE FORENAME_VARIANT IS NOT NULL
+          AND FORENAME_VARIANT <> ''
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/person-forename-variant/{VARIANT}" ;
+        rr:class cidoc:E41_Appellation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "VARIANT" ; rr:termType rr:Literal ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:NameVariant ;
+    ] ;
+.
+
+<#PersonSurnameVariant>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            NORMALISED_SURNAME AS SURNAME_KEY,
+            TRIM(SURNAME_VARIANT) AS VARIANT
+        FROM PEOPLE
+        WHERE SURNAME_VARIANT IS NOT NULL
+          AND SURNAME_VARIANT <> ''
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/person-surname-variant/{VARIANT}" ;
+        rr:class cidoc:E41_Appellation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "VARIANT" ; rr:termType rr:Literal ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:NameVariant ;
+    ] ;
+.
+
+<#VrtiID>
+	a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+    	SELECT 
+			VRTI_ID
+		FROM PEOPLE
+        """
+    ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/vrti-identifier/{VRTI_ID}" ;
+		rr:class cidoc:E42_Identifier ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate rdfs:label ;
+		rr:objectMap [ rr:template "{VRTI_ID}" ; rr:termType rr:Literal ; ] ;
+	] ;
+	
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:object vrtivocab:VRTI-ID ;
+	] ;
+
+
+.
+
+<#Floruit>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery """
+		SELECT 
+		VRTI_ID,
+        CASE
+            WHEN CENTURY IS NULL THEN NULL
+            WHEN UPPER(SUBSTRING(REPLACE(TRIM(CENTURY), ' ', ''), 1, 1)) = 'C' THEN SUBSTRING(REPLACE(TRIM(CENTURY), ' ', ''), 2)
+            ELSE REPLACE(TRIM(CENTURY), ' ', '')
+        END AS CENTURY,
+		CASE
+            WHEN (NORMALISED_FORENAME IS NOT NULL AND NORMALISED_SURNAME IS NOT NULL) THEN CONCAT(NORMALISED_SURNAME, '_', NORMALISED_FORENAME)
+            WHEN (NORMALISED_FORENAME IS NULL AND NORMALISED_SURNAME IS NOT NULL) THEN NORMALISED_SURNAME
+            WHEN (NORMALISED_FORENAME IS NOT NULL AND NORMALISED_SURNAME IS NULL) THEN NORMALISED_FORENAME
+        END AS NAME,
+		IFNULL(FLORUIT_LOWER, FLORUIT_UPPER) AS FLORUIT_LOWER,
+		IFNULL(FLORUIT_UPPER, FLORUIT_LOWER) AS FLORUIT_UPPER
+		FROM PEOPLE WHERE FLORUIT_LOWER IS NOT NULL;""" ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/floruit/{NAME}_c{CENTURY}/{VRTI_ID}" ;
+		rr:class cidoc:E5_Event ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P4_has_time-span ;
+		rr:objectMap [
+			rr:parentTriplesMap <#FloruitSpan> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P11_had_participant ;
+		rr:objectMap [
+			rr:parentTriplesMap <#Person> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:object vrtivocab:Floruit ;
+	] ;
+.
+
+<#FloruitSpan>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery """
+		SELECT 
+		VRTI_ID, 
+		IFNULL(FLORUIT_LOWER, FLORUIT_UPPER) AS FLORUIT_LOWER,
+		IFNULL(FLORUIT_UPPER, FLORUIT_LOWER) AS FLORUIT_UPPER,
+		CASE
+		  WHEN REGEXP_LIKE(IFNULL(FLORUIT_LOWER, FLORUIT_UPPER), '^[0-9]{4}-')
+		    THEN IFNULL(FLORUIT_LOWER, FLORUIT_UPPER)
+		  ELSE FORMATDATETIME(PARSEDATETIME(IFNULL(FLORUIT_LOWER, FLORUIT_UPPER), 'dd/MM/yyyy'), 'yyyy-MM-dd')
+		END AS FLORUIT_LOWER_ISO,
+		CASE
+		  WHEN REGEXP_LIKE(IFNULL(FLORUIT_UPPER, FLORUIT_LOWER), '^[0-9]{4}-')
+		    THEN IFNULL(FLORUIT_UPPER, FLORUIT_LOWER)
+		  ELSE FORMATDATETIME(PARSEDATETIME(IFNULL(FLORUIT_UPPER, FLORUIT_LOWER), 'dd/MM/yyyy'), 'yyyy-MM-dd')
+		END AS FLORUIT_UPPER_ISO
+		FROM PEOPLE
+		WHERE FLORUIT_LOWER IS NOT NULL OR FLORUIT_UPPER IS NOT NULL;
+	    """
+    ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/time-span/{FLORUIT_LOWER}_{FLORUIT_UPPER}" ;
+		rr:class cidoc:E52_Time-Span ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+		rr:objectMap [ rr:column "FLORUIT_LOWER_ISO" ; rr:datatype xsd:date ; ] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+		rr:objectMap [ rr:column "FLORUIT_UPPER_ISO"  ; rr:datatype xsd:date ; ] ;
+	] ;
+.
+
+### BIRTH EVENT MAPPINGS
+
+<#Birth>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery """
+		SELECT 
+		VRTI_ID,
+        CASE
+            WHEN CENTURY IS NULL THEN NULL
+            WHEN UPPER(SUBSTRING(REPLACE(TRIM(CENTURY), ' ', ''), 1, 1)) = 'C' THEN SUBSTRING(REPLACE(TRIM(CENTURY), ' ', ''), 2)
+            ELSE REPLACE(TRIM(CENTURY), ' ', '')
+        END AS CENTURY,
+		CASE
+            WHEN (NORMALISED_FORENAME IS NOT NULL AND NORMALISED_SURNAME IS NOT NULL) THEN CONCAT(NORMALISED_SURNAME, '_', NORMALISED_FORENAME)
+            WHEN (NORMALISED_FORENAME IS NULL AND NORMALISED_SURNAME IS NOT NULL) THEN NORMALISED_SURNAME
+            WHEN (NORMALISED_FORENAME IS NOT NULL AND NORMALISED_SURNAME IS NULL) THEN NORMALISED_FORENAME
+        END AS NAME,
+		IFNULL(DATE_OF_BIRTH_EARLIEST, DATE_OF_BIRTH_LATEST) AS BIRTH_LOWER,
+		IFNULL(DATE_OF_BIRTH_LATEST, DATE_OF_BIRTH_EARLIEST) AS BIRTH_UPPER
+		FROM PEOPLE WHERE DATE_OF_BIRTH_EARLIEST IS NOT NULL OR DATE_OF_BIRTH_LATEST IS NOT NULL;""" ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/birth/{NAME}_c{CENTURY}/{VRTI_ID}" ;
+		rr:class cidoc:E67_Birth ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P4_has_time-span ;
+		rr:objectMap [
+			rr:parentTriplesMap <#BirthSpan> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P98_brought_into_life ;
+		rr:objectMap [
+			rr:parentTriplesMap <#Person> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+.
+
+<#BirthSpan>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery """
+		SELECT 
+		VRTI_ID,
+		IFNULL(DATE_OF_BIRTH_EARLIEST, DATE_OF_BIRTH_LATEST) AS BIRTH_LOWER,
+		IFNULL(DATE_OF_BIRTH_LATEST, DATE_OF_BIRTH_EARLIEST) AS BIRTH_UPPER
+		FROM PEOPLE
+		WHERE DATE_OF_BIRTH_EARLIEST IS NOT NULL OR DATE_OF_BIRTH_LATEST IS NOT NULL;
+	    """
+    ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/time-span/birth/{BIRTH_LOWER}_{BIRTH_UPPER}" ;
+		rr:class cidoc:E52_Time-Span ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+		rr:objectMap [ rr:column "BIRTH_LOWER" ; rr:datatype xsd:date ; ] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+		rr:objectMap [ rr:column "BIRTH_UPPER" ; rr:datatype xsd:date ; ] ;
+	] ;
+.
+
+### DEATH EVENT MAPPINGS
+
+<#Death>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery """
+		SELECT 
+		VRTI_ID,
+        CASE
+            WHEN CENTURY IS NULL THEN NULL
+            WHEN UPPER(SUBSTRING(REPLACE(TRIM(CENTURY), ' ', ''), 1, 1)) = 'C' THEN SUBSTRING(REPLACE(TRIM(CENTURY), ' ', ''), 2)
+            ELSE REPLACE(TRIM(CENTURY), ' ', '')
+        END AS CENTURY,
+		CASE
+            WHEN (NORMALISED_FORENAME IS NOT NULL AND NORMALISED_SURNAME IS NOT NULL) THEN CONCAT(NORMALISED_SURNAME, '_', NORMALISED_FORENAME)
+            WHEN (NORMALISED_FORENAME IS NULL AND NORMALISED_SURNAME IS NOT NULL) THEN NORMALISED_SURNAME
+            WHEN (NORMALISED_FORENAME IS NOT NULL AND NORMALISED_SURNAME IS NULL) THEN NORMALISED_FORENAME
+        END AS NAME,
+		IFNULL(DATE_OF_DEATH_EARLIEST, DATE_OF_DEATH_LATEST) AS DEATH_LOWER,
+		IFNULL(DATE_OF_DEATH_LATEST, DATE_OF_DEATH_EARLIEST) AS DEATH_UPPER
+		FROM PEOPLE WHERE DATE_OF_DEATH_EARLIEST IS NOT NULL OR DATE_OF_DEATH_LATEST IS NOT NULL;""" ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/death/{NAME}_c{CENTURY}/{VRTI_ID}" ;
+		rr:class cidoc:E69_Death ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P4_has_time-span ;
+		rr:objectMap [
+			rr:parentTriplesMap <#DeathSpan> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P93_took_out_of_existence ;
+		rr:objectMap [
+			rr:parentTriplesMap <#Person> ;
+			rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+		] ;
+	] ;
+.
+
+<#DeathSpan>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery """
+		SELECT 
+		VRTI_ID,
+		IFNULL(DATE_OF_DEATH_EARLIEST, DATE_OF_DEATH_LATEST) AS DEATH_LOWER,
+		IFNULL(DATE_OF_DEATH_LATEST, DATE_OF_DEATH_EARLIEST) AS DEATH_UPPER
+		FROM PEOPLE
+		WHERE DATE_OF_DEATH_EARLIEST IS NOT NULL OR DATE_OF_DEATH_LATEST IS NOT NULL;
+	    """
+    ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/time-span/death/{DEATH_LOWER}_{DEATH_UPPER}" ;
+		rr:class cidoc:E52_Time-Span ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+		rr:objectMap [ rr:column "DEATH_LOWER" ; rr:datatype xsd:date ; ] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+		rr:objectMap [ rr:column "DEATH_UPPER" ; rr:datatype xsd:date ; ] ;
+	] ;
+.
+
+<#PersonEmployedByOffice>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT DISTINCT
+            PERSON_ID,
+            OFFICE_ID
+        FROM OFFICEHOLDERS
+        WHERE OFFICE_ID IS NOT NULL
+          AND OFFICE_ID <> ''
+          AND PERSON_ID IS NOT NULL
+          AND PERSON_ID <> ''
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/vrti-identifier/{OFFICE_ID}" ;
+        rr:class cidoc:E74_Group ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P107_has_current_or_former_member ;
+        rr:objectMap [
+             rr:template "https://kg.virtualtreasury.ie/vrti-identifier/{PERSON_ID}" ;
+        ] ;
+    ] ;
+.
+
+### OFFICEHOLDING MAPPINGS
+
+<#Officeholding>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            PERSON_ID,
+            OFFICE_ID,
+            OFFICE_NAME,
+            NAMED_TITLE,
+            ASSUMED_ACTIVE_IN_OFFICE,
+            OCCUPATION_CONTROLLED_TERM
+        FROM OFFICEHOLDERS
+        WHERE PERSON_ID IS NOT NULL
+          AND PERSON_ID <> ''
+          AND OFFICE_ID IS NOT NULL
+          AND OFFICE_ID <> ''
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/officeholding/{PERSON_ID}/{OFFICE_ID}/{VRTI_ID}" ;
+        rr:class cidoc:E7_Activity ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P14_carried_out_by ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Person> ;
+            rr:joinCondition [ rr:child "PERSON_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrtivocab:Officeholding ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [
+            rr:template "{OFFICE_NAME}" ; rr:termType rr:Literal ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P4_has_time-span ;
+        rr:objectMap [
+            rr:parentTriplesMap <#OfficeholdingTimeSpan> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate vrtivocab:occupationTitle ;
+        rr:objectMap [
+            rr:column "OCCUPATION_CONTROLLED_TERM" ; rr:termType rr:Literal ;
+        ] ;
+    ] ;
+.
+
+<#OfficeholdingTimeSpan>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            ASSUMED_ACTIVE_IN_OFFICE
+        FROM OFFICEHOLDERS
+        WHERE ASSUMED_ACTIVE_IN_OFFICE IS NOT NULL
+          AND ASSUMED_ACTIVE_IN_OFFICE <> ''
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/time-span/{ASSUMED_ACTIVE_IN_OFFICE}" ;
+        rr:class cidoc:E52_Time-Span ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P82a_begin_of_the_begin ;
+        rr:objectMap [ rr:column "ASSUMED_ACTIVE_IN_OFFICE" ; rr:datatype xsd:date ; ] ;
+    ] ;
+.
+
+
+### OFFICE MAPPINGS
+
+<#Office>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        SELECT
+            VRTI_ID,
+            NAME,
+            WIKIDATA_URI,
+            EXTERNAL_ID,
+            IDENTICAL_ENTITY_URI,
+            IMAGE_URI,
+            COMMENT
+        FROM
+            OFFICES
+        WHERE 
+            NAME IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E39_Actor ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P1_is_identified_by ;
+        rr:objectMap [
+            rr:parentTriplesMap <#OfficeName> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:Office ;
+    ] ;
+
+    rr:predicateObjectMap [
+		rr:predicate owl:sameAs ;
+		rr:objectMap [
+			rr:column "WIKIDATA_URI" ;
+			rr:termType rr:IRI ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate owl:sameAs ;
+		rr:objectMap [
+    		rr:column "EXTERNAL_ID" ;
+			rr:termType rr:IRI ;
+		] ;
+	] ;
+
+    rr:predicateObjectMap [
+        rr:predicate owl:sameAs ;
+        rr:objectMap [
+            rr:column "IDENTICAL_ENTITY_URI" ;
+            rr:termType rr:IRI ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate schema:image ;
+        rr:objectMap [
+            rr:column "IMAGE_URI" ;
+            rr:termType rr:IRI ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+		rr:predicate cidoc:P3_has_note ;
+		rr:objectMap [
+			rr:column "COMMENT" ;
+			rr:datatype xsd:string ;
+		] ;
+	] ;
+.
+
+<#OfficeName>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_synonyms(VRTI_ID, NAME, syns) AS (
+            SELECT
+                VRTI_ID,
+                NAME,
+                SYNONYMS || ';' as syns
+            FROM OFFICES
+            WHERE NAME IS NOT NULL
+              AND SYNONYMS IS NOT NULL
+              AND SYNONYMS <> ''
+
+            UNION ALL
+
+            SELECT
+                VRTI_ID,
+                NAME,
+                SUBSTR(syns, INSTR(syns, ';') + 1)
+            FROM split_synonyms
+            WHERE INSTR(syns, ';') > 0
+        )
+        SELECT
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(syns, 0, INSTR(syns, ';') - 1)) AS SYNONYM
+        FROM split_synonyms
+        WHERE INSTR(syns, ';') > 1
+
+        UNION ALL
+
+        SELECT VRTI_ID, NAME, NULL AS SYNONYM
+        FROM OFFICES
+        WHERE NAME IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office-name/{NAME}" ;
+        rr:class cidoc:E41_Appellation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "NAME" ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:Name ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P1_is_identified_by ;
+        rr:objectMap [
+            rr:template "https://kg.virtualtreasury.ie/office-synonym/{SYNONYM}" ;
+        ] ;
+    ] ;
+.
+
+<#OfficeNameSynonym>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_synonyms(VRTI_ID, syns) AS (
+            SELECT
+                VRTI_ID,
+                SYNONYMS || ';' as syns
+            FROM OFFICES
+            WHERE SYNONYMS IS NOT NULL
+              AND SYNONYMS <> ''
+
+            UNION ALL
+
+            SELECT
+                VRTI_ID,
+                SUBSTR(syns, INSTR(syns, ';') + 1)
+            FROM split_synonyms
+            WHERE INSTR(syns, ';') > 0
+        )
+        SELECT
+            VRTI_ID,
+            TRIM(SUBSTR(syns, 0, INSTR(syns, ';') - 1)) AS synonym
+        FROM split_synonyms
+        WHERE INSTR(syns, ';') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office-synonym/{SYNONYM}" ;
+        rr:class cidoc:E41_Appellation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "SYNONYM" ; rr:termType rr:Literal ; ] ; 
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:NameVariant ;
+    ] ;
+.
+
+<#OfficeFounded>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            NAME
+        FROM OFFICES
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office-founding/{NAME}/" ;
+        rr:class cidoc:E65_Creation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P4_has_time-span ;
+        rr:objectMap [
+            rr:parentTriplesMap <#OfficeFoundedTimeSpan> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P94_has_created ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Office> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OfficeFoundedTimeSpan>
+    a rr:TriplesMap ;
+    
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            FOUNDED_EARLIEST,
+            FOUNDED_LATEST
+        FROM OFFICES
+        WHERE FOUNDED_EARLIEST IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/time-span/{FOUNDED_EARLIEST}_{FOUNDED_LATEST}" ;
+        rr:class cidoc:E52_Time_Span ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+        rr:objectMap [ rr:column "FOUNDED_EARLIEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+        rr:objectMap [ rr:column "FOUNDED_LATEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+.
+
+<#OfficeDissolved>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            NAME
+        FROM OFFICES
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office-dissolution/{NAME}" ;
+        rr:class cidoc:E64_end_of_existence ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P4_has_time-span ;
+        rr:objectMap [
+            rr:parentTriplesMap <#OfficeDissolvedTimeSpan> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P93_took_out_of_existence ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Office> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OfficeDissolvedTimeSpan>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            DISSOLVED_EARLIEST,
+            DISSOLVED_LATEST
+        FROM OFFICES
+        WHERE DISSOLVED_EARLIEST IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/time-span/{DISSOLVED_EARLIEST}_{DISSOLVED_LATEST}" ;
+        rr:class cidoc:E52_Time_Span ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+        rr:objectMap [ rr:column "DISSOLVED_EARLIEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+        rr:objectMap [ rr:column "DISSOLVED_LATEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+.
+
+<#OfficeEmployedBy>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            off.VRTI_ID AS VRTI_ID,
+            off.NAME AS NAME,
+            org.VRTI_ID AS ORG_ID,
+            org.NAME AS ORG_NAME
+        FROM OFFICES off
+        JOIN ORGANISATIONS org ON off.EMPLOYED_BY_ORGANISATION_ID = org.VRTI_ID
+        WHERE off.EMPLOYED_BY_ORGANISATION_ID IS NOT NULL
+          AND off.EMPLOYED_BY_ORGANISATION_ID <> ''
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P107i_is_current_or_former_member_of ;
+        rr:objectMap [
+            rr:template "https://kg.virtualtreasury.ie/org/{ORG_NAME}/{ORG_ID}" ;
+            rr:termType rr:IRI ;
+        ] ;
+    ] ;
+.
+
+<#OfficeHasSubordinateOffice>
+    a rr:TriplesMap ;
+    
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT 
+                VRTI_ID,
+                NAME,
+                HAS_SUBORDINATE_OFFICE || ',' AS ids
+            FROM OFFICES
+            WHERE HAS_SUBORDINATE_OFFICE IS NOT NULL
+              AND HAS_SUBORDINATE_OFFICE <> ''
+
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids 
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT 
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS SUBORDINATE_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E39_Actor ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P127_has_broader_term ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Office> ;
+            rr:joinCondition [ rr:child "SUBORDINATE_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OfficeCounsels>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT 
+                VRTI_ID,
+                NAME,
+                COUNSELS || ',' AS ids
+            FROM OFFICES
+            WHERE COUNSELS IS NOT NULL
+              AND COUNSELS <> ''
+
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids 
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT 
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS COUNSELLED_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E39_Actor ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P127_has_broader_term ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Office> ;
+            rr:joinCondition [ rr:child "COUNSELLED_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OfficeOversees>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT
+                VRTI_ID,
+                NAME,
+                OVERSEES || ',' AS ids
+            FROM OFFICES
+            WHERE OVERSEES IS NOT NULL
+              AND OVERSEES <> ''
+            
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS OVERSEEN_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E39_Actor ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P127_has_broader_term ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Office> ;
+            rr:joinCondition [ rr:child "OVERSEEN_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OfficeAppealsTo>
+    a rr:TriplesMap;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT
+                VRTI_ID,
+                NAME,
+                APPEALS_TO || ',' AS ids
+            FROM OFFICES
+            WHERE APPEALS_TO IS NOT NULL
+              AND APPEALS_TO <> ''
+            
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS APPEALS_TO_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E39_Actor ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P127_has_broader_term ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Office> ;
+            rr:joinCondition [ rr:child "APPEALS_TO_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OfficeIsSucceededByOffice>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT
+                VRTI_ID,
+                NAME,
+                IS_SUCCEEDED_BY_OFFICE_ID || ',' AS ids
+            FROM OFFICES
+            WHERE IS_SUCCEEDED_BY_OFFICE_ID IS NOT NULL
+              AND IS_SUCCEEDED_BY_OFFICE_ID <> ''
+            
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS SUCCEEDED_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E39_Actor ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P127_has_broader_term ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Office> ;
+            rr:joinCondition [ rr:child "SUCCEEDED_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OfficeHasFastTerm>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+            WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+                SELECT VRTI_ID, NAME, FAST_TOPICAL_TERMS || ',' FROM OFFICES WHERE FAST_TOPICAL_TERMS IS NOT NULL
+                UNION ALL
+                SELECT VRTI_ID, NAME, SUBSTR(ids, INSTR(ids, ',') + 1) FROM split_ids WHERE INSTR(ids, ',') > 0
+            )
+            SELECT VRTI_ID, NAME, TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS TERM FROM split_ids WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [ rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:objectMap [ 
+            rr:template "https://kg.virtualtreasury.ie/fast-term/{TERM}" ; 
+            rr:termType rr:IRI 
+        ] ;
+    ] ;
+.
+
+<#OfficeHasVrtiTerm>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+            WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+                SELECT VRTI_ID, NAME, VRTI_TOPICAL_TERMS || ',' FROM OFFICES WHERE VRTI_TOPICAL_TERMS IS NOT NULL
+                UNION ALL
+                SELECT VRTI_ID, NAME, SUBSTR(ids, INSTR(ids, ',') + 1) FROM split_ids WHERE INSTR(ids, ',') > 0
+            )
+            SELECT VRTI_ID, NAME, TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS TERM FROM split_ids WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [ rr:template "https://kg.virtualtreasury.ie/office/{NAME}/{VRTI_ID}" ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:objectMap [ 
+            rr:template "https://kg.virtualtreasury.ie/vrti-term/{TERM}" ; 
+            rr:termType rr:IRI 
+        ] ;
+    ] ;
+.
+
+### ORGANISATION MAPPINGS
+
+<#Organisation>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        SELECT
+            VRTI_ID,
+            NAME,
+            WIKIDATA_URI,
+            EXTERNAL_ID,
+            IDENTICAL_ENTITY_URI,
+            IMAGE_URI,
+            COMMENT
+        FROM
+            ORGANISATIONS
+        WHERE 
+            NAME IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E74_Group ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P1_is_identified_by ;
+        rr:objectMap [
+            rr:parentTriplesMap <#OrgName> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:Organisation ;
+    ] ;
+
+    rr:predicateObjectMap [
+		rr:predicate owl:sameAs ;
+		rr:objectMap [
+			rr:column "WIKIDATA_URI" ;
+			rr:termType rr:IRI ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate owl:sameAs ;
+		rr:objectMap [
+    		rr:column "EXTERNAL_ID" ;
+			rr:termType rr:IRI ;
+		] ;
+	] ;
+
+    rr:predicateObjectMap [
+        rr:predicate owl:sameAs ;
+        rr:objectMap [
+            rr:column "IDENTICAL_ENTITY_URI" ;
+            rr:termType rr:IRI ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate schema:image ;
+        rr:objectMap [
+            rr:column "IMAGE_URI" ;
+            rr:termType rr:IRI ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+		rr:predicate cidoc:P3_has_note ;
+		rr:objectMap [
+			rr:column "COMMENT" ;
+			rr:datatype xsd:string ;
+		] ;
+	] ;
+.
+
+<#OrgName>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            NAME
+        FROM 
+            ORGANISATIONS
+        WHERE NAME IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org-name/{NAME}" ;
+        rr:class cidoc:E41_Appellation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "NAME" ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:Name ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P1_is_identified_by ;
+        rr:objectMap [
+            rr:parentTriplesMap <#OrgNameSynonym> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OrgNameSynonym>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_synonyms(VRTI_ID, syns) AS (
+            SELECT
+                VRTI_ID,
+                SYNONYMS || ';' as syns
+            FROM ORGANISATIONS
+            WHERE SYNONYMS IS NOT NULL
+              AND SYNONYMS <> ''
+
+            UNION ALL
+
+            SELECT
+                VRTI_ID,
+                SUBSTR(syns, INSTR(syns, ';') + 1)
+            FROM split_synonyms
+            WHERE INSTR(syns, ';') > 0
+        )
+        SELECT
+            VRTI_ID,
+            TRIM(SUBSTR(syns, 0, INSTR(syns, ';') - 1)) AS synonym
+        FROM split_synonyms
+        WHERE INSTR(syns, ';') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org-synonym/{SYNONYM}" ;
+        rr:class cidoc:E41_Appellation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "SYNONYM" ; rr:termType rr:Literal ; ] ; 
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:NameVariant ;
+    ] ;
+.
+
+<#OrgFounded>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            NAME
+        FROM ORGANISATIONS
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org-founding/{NAME}/" ;
+        rr:class cidoc:E65_Creation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P4_has_time-span ;
+        rr:objectMap [
+            rr:parentTriplesMap <#OrgFoundedTimeSpan> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P94_has_created ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Organisation> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OrgFoundedTimeSpan>
+    a rr:TriplesMap ;
+    
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            FOUNDED_EARLIEST,
+            FOUNDED_LATEST
+        FROM ORGANISATIONS
+        WHERE FOUNDED_EARLIEST IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/time-span/{FOUNDED_EARLIEST}_{FOUNDED_LATEST}" ;
+        rr:class cidoc:E52_Time_Span ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+        rr:objectMap [ rr:column "FOUNDED_EARLIEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+        rr:objectMap [ rr:column "FOUNDED_LATEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+.
+
+<#OrgDissolved>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            NAME
+        FROM ORGANISATIONS
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org-dissolution/{NAME}" ;
+        rr:class cidoc:E64_end_of_existence ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P4_has_time-span ;
+        rr:objectMap [
+            rr:parentTriplesMap <#OrgDissolvedTimeSpan> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P93_took_out_of_existence ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Organisation> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OrgDissolvedTimeSpan>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            DISSOLVED_EARLIEST,
+            DISSOLVED_LATEST
+        FROM ORGANISATIONS
+        WHERE DISSOLVED_EARLIEST IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/time-span/{DISSOLVED_EARLIEST}_{DISSOLVED_LATEST}" ;
+        rr:class cidoc:E52_Time_Span ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+        rr:objectMap [ rr:column "DISSOLVED_EARLIEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+        rr:objectMap [ rr:column "DISSOLVED_LATEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+.
+
+<#OrgHasSubordinate>
+    a rr:TriplesMap ;
+    
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT 
+                VRTI_ID,
+                NAME,
+                HAS_SUBORDINATE || ',' AS ids
+            FROM ORGANISATIONS
+            WHERE HAS_SUBORDINATE IS NOT NULL
+              AND HAS_SUBORDINATE <> ''
+
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids 
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT 
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS SUBORDINATE_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E74_Group ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P107_has_current_or_former_member ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Organisation> ;
+            rr:joinCondition [ rr:child "SUBORDINATE_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OrgIsComposedOf>
+    a rr:TriplesMap ;
+    
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT 
+                VRTI_ID,
+                NAME,
+                IS_COMPOSED_OF || ',' AS ids
+            FROM ORGANISATIONS
+            WHERE IS_COMPOSED_OF IS NOT NULL
+              AND IS_COMPOSED_OF <> ''
+
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids 
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT 
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS COMPOSED_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E74_Group ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P107_has_current_or_former_member ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Organisation> ;
+            rr:joinCondition [ rr:child "COMPOSED_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OrgIsSucceededByOrg>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT
+                VRTI_ID,
+                NAME,
+                IS_SUCCEEDED_BY_ORG || ',' AS ids
+            FROM ORGANISATIONS
+            WHERE IS_SUCCEEDED_BY_ORG IS NOT NULL
+              AND IS_SUCCEEDED_BY_ORG <> ''
+            
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS SUCCEEDED_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E74_Group ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P107_has_current_or_former_member ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Organisation> ;
+            rr:joinCondition [ rr:child "SUCCEEDED_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OrgIsMergedInToOrg>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT
+                VRTI_ID,
+                NAME,
+                IS_MERGED_INTO_ORG || ',' AS ids
+            FROM ORGANISATIONS
+            WHERE IS_MERGED_INTO_ORG IS NOT NULL
+              AND IS_MERGED_INTO_ORG <> ''
+            
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS MERGED_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E74_Group ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P107_has_current_or_former_member ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Organisation> ;
+            rr:joinCondition [ rr:child "MERGED_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OrgIsSplitIntoOrg>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+            SELECT
+                VRTI_ID,
+                NAME,
+                IS_SPLIT_INTO_ORG || ',' AS ids
+            FROM ORGANISATIONS
+            WHERE IS_SPLIT_INTO_ORG IS NOT NULL
+              AND IS_SPLIT_INTO_ORG <> ''
+            
+            UNION ALL
+
+            SELECT 
+                VRTI_ID,
+                NAME,
+                SUBSTR(ids, INSTR(ids, ',') + 1)
+            FROM split_ids
+            WHERE INSTR(ids, ',') > 0
+        )
+        SELECT
+            VRTI_ID,
+            NAME,
+            TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS SPLIT_ID
+        FROM split_ids
+        WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/org/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E74_Group ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P107_has_current_or_former_member ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Organisation> ;
+            rr:joinCondition [ rr:child "SPLIT_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#OrgHasFastTerm>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+            WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+                SELECT VRTI_ID, NAME, FAST_TOPICAL_TERMS || ',' FROM ORGANISATIONS WHERE FAST_TOPICAL_TERMS IS NOT NULL
+                UNION ALL
+                SELECT VRTI_ID, NAME, SUBSTR(ids, INSTR(ids, ',') + 1) FROM split_ids WHERE INSTR(ids, ',') > 0
+            )
+            SELECT VRTI_ID, NAME, TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS TERM FROM split_ids WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [ rr:template "https://kg.virtualtreasury.ie/org/{NAME}/{VRTI_ID}" ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:objectMap [ 
+            rr:template "https://kg.virtualtreasury.ie/fast-term/{TERM}" ; 
+            rr:termType rr:IRI 
+        ] ;
+    ] ;
+.
+
+<#OrgHasVrtiTerm>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+            WITH RECURSIVE split_ids(VRTI_ID, NAME, ids) AS (
+                SELECT VRTI_ID, NAME, VRTI_TOPICAL_TERMS || ',' FROM ORGANISATIONS WHERE VRTI_TOPICAL_TERMS IS NOT NULL
+                UNION ALL
+                SELECT VRTI_ID, NAME, SUBSTR(ids, INSTR(ids, ',') + 1) FROM split_ids WHERE INSTR(ids, ',') > 0
+            )
+            SELECT VRTI_ID, NAME, TRIM(SUBSTR(ids, 1, INSTR(ids, ',') - 1)) AS TERM FROM split_ids WHERE INSTR(ids, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [ rr:template "https://kg.virtualtreasury.ie/org/{NAME}/{VRTI_ID}" ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:objectMap [ 
+            rr:template "https://kg.virtualtreasury.ie/vrti-term/{TERM}" ; 
+            rr:termType rr:IRI 
+        ] ;
+    ] ;
+.
+
+<#Event>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        SELECT
+            VRTI_ID,
+            NAME,
+            NULLIF(TRIM(WIKIDATA_URI), '') AS WIKIDATA_URI,
+            NULLIF(TRIM(IMAGE_URI), '') AS IMAGE_URI,
+            COMMENT
+        FROM
+            EVENTS
+        WHERE 
+            NAME IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/event/{NAME}/{VRTI_ID}" ;
+        rr:class cidoc:E5_Event ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P1_is_identified_by ;
+        rr:objectMap [
+            rr:parentTriplesMap <#EventName> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:Office ;
+    ] ;
+
+    rr:predicateObjectMap [
+		rr:predicate owl:sameAs ;
+		rr:objectMap [
+			rr:column "WIKIDATA_URI" ;
+			rr:termType rr:IRI ;
+		] ;
+	] ;
+
+    rr:predicateObjectMap [
+        rr:predicate schema:image ;
+        rr:objectMap [
+            rr:column "IMAGE_URI" ;
+            rr:termType rr:IRI ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+		rr:predicate cidoc:P3_has_note ;
+		rr:objectMap [
+			rr:column "COMMENT" ;
+			rr:datatype xsd:string ;
+		] ;
+	] ;
+.
+
+<#EventName>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            NAME
+        FROM 
+            EVENTS
+        WHERE NAME IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/event-name/{NAME}" ;
+        rr:class cidoc:E41_Appellation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "NAME" ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P2_has_type ;
+        rr:object vrti:Name ;
+    ] ;
+.
+
+<#EventType>
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            TYPE
+        FROM
+            EVENTS
+        WHERE TYPE IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/event-type/{TYPE}" ;
+        rr:class cidoc:E55_Type ;
+    ] ;
+.
+
+<#EventStarted>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            NAME
+        FROM EVENTS
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/event-start/{NAME}" ;
+        rr:class cidoc:E65_Creation ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P4_has_time-span ;
+        rr:objectMap [
+            rr:parentTriplesMap <#EventStartedTimeSpan> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P94_has_created ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Event> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#EventStartedTimeSpan>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            STARTED_EARLIEST,
+            STARTED_LATEST
+        FROM EVENTS
+        WHERE STARTED_EARLIEST IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/time-span/{STARTED_EARLIEST}_{STARTED_LATEST}" ;
+        rr:class cidoc:E52_Time_Span ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+        rr:objectMap [ rr:column "STARTED_EARLIEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+        rr:objectMap [ rr:column "STARTED_LATEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+.
+
+<#EventEnded>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            NAME
+        FROM EVENTS
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/event-start/{NAME}" ;
+        rr:class cidoc:E64_end_of_existence ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P4_has_time-span ;
+        rr:objectMap [
+            rr:parentTriplesMap <#EventStartedTimeSpan> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P93_took_out_of_existence ;
+        rr:objectMap [
+            rr:parentTriplesMap <#Event> ;
+            rr:joinCondition [ rr:child "VRTI_ID" ; rr:parent "VRTI_ID" ; ] ;
+        ] ;
+    ] ;
+.
+
+<#EventEndedTimeSpan>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery
+        """
+        SELECT
+            VRTI_ID,
+            ENDED_EARLIEST,
+            ENDED_LATEST
+        FROM EVENTS
+        WHERE ENDED_EARLIEST IS NOT NULL
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/time-span/{ENDED_EARLIEST}_{ENDED_LATEST}" ;
+        rr:class cidoc:E52_Time_Span ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P82a_begin_of_the_begin, cidoc:P81a_end_of_the_begin ;
+        rr:objectMap [ rr:column "ENDED_EARLIEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate cidoc:P81b_begin_of_the_end, cidoc:P82b_end_of_the_end ;
+        rr:objectMap [ rr:column "ENDED_LATEST" ; rr:datatype xsd:date ; ] ;
+    ] ;
+.
+
+### MAPPINGS COMMON TO EVERY CLASS
+<#FastTerm>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        WITH RECURSIVE all_fast(terms) AS (
+            SELECT FAST_TOPICAL_TERMS || ',' AS terms FROM ORGANISATIONS WHERE FAST_TOPICAL_TERMS IS NOT NULL
+            UNION SELECT FAST_TOPICAL_TERMS || ',' AS terms FROM OFFICES WHERE FAST_TOPICAL_TERMS IS NOT NULL
+        ),
+        split_fast(v_term) AS (
+            SELECT terms AS v_term FROM all_fast
+            UNION ALL
+            SELECT SUBSTR(v_term, INSTR(v_term, ',') + 1) FROM split_fast WHERE INSTR(v_term, ',') > 0
+        )
+        SELECT DISTINCT TRIM(SUBSTR(v_term, 1, INSTR(v_term, ',') - 1)) AS TERM 
+        FROM split_fast 
+        WHERE INSTR(v_term, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/fast-term/{TERM}" ;
+        rr:class cidoc:E55_Type ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "TERM" ] ;
+    ] ;
+.
+
+<#VrtiTerm>
+    a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        WITH RECURSIVE all_vrti(terms) AS (
+            SELECT VRTI_TOPICAL_TERMS || ',' AS terms FROM ORGANISATIONS WHERE VRTI_TOPICAL_TERMS IS NOT NULL
+            UNION SELECT VRTI_TOPICAL_TERMS || ',' AS terms FROM OFFICES WHERE VRTI_TOPICAL_TERMS IS NOT NULL
+        ),
+        split_vrti(v_term) AS (
+            SELECT terms AS v_term FROM all_vrti
+            UNION ALL
+            SELECT SUBSTR(v_term, INSTR(v_term, ',') + 1) FROM split_vrti WHERE INSTR(v_term, ',') > 0
+        )
+        SELECT DISTINCT TRIM(SUBSTR(v_term, 1, INSTR(v_term, ',') - 1)) AS TERM 
+        FROM split_vrti 
+        WHERE INSTR(v_term, ',') > 1;
+        """
+    ] ;
+
+    rr:subjectMap [
+        rr:template "https://kg.virtualtreasury.ie/vrti-term/{TERM}" ;
+        rr:class cidoc:E55_Type ;
+    ] ;
+
+    rr:predicateObjectMap [
+        rr:predicate rdfs:label ;
+        rr:objectMap [ rr:column "TERM" ] ;
+    ] ;
+.
+
+<#CITATION>
+	a rr:TriplesMap ;
+
+	rr:logicalTable [ rr:sqlQuery 
+        """
+        SELECT VRTI_ID, NAME, CITATION_TEXT, CITATION_URL, 'org' AS ENTITY_TYPE 
+        FROM ORGANISATIONS 
+        WHERE VRTI_ID IS NOT NULL AND NAME IS NOT NULL AND CITATION_TEXT IS NOT NULL AND CITATION_URL IS NOT NULL AND CITATION_URL <> ''
+        UNION
+        SELECT VRTI_ID, NAME, CITATION_TEXT, CITATION_URL, 'office' AS ENTITY_TYPE 
+        FROM OFFICES 
+        WHERE VRTI_ID IS NOT NULL AND NAME IS NOT NULL AND CITATION_TEXT IS NOT NULL AND CITATION_URL IS NOT NULL AND CITATION_URL <> ''
+        UNION
+        SELECT VRTI_ID, NAME, CITATION_TEXT, CITATION_URL, 'event' AS ENTITY_TYPE 
+        FROM EVENTS 
+        WHERE VRTI_ID IS NOT NULL AND NAME IS NOT NULL AND CITATION_TEXT IS NOT NULL AND CITATION_URL IS NOT NULL AND CITATION_URL <> ''
+	    """ 
+    ] ;
+
+	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/citation/{CITATION_TEXT}" ;
+		rr:class cidoc:E32_Authority_Document ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate rdfs:label ;
+		rr:objectMap [
+			rr:column "CITATION_TEXT" ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+	    rr:predicate schema:url ;
+		rr:objectMap [
+			rr:column "CITATION_URL" ;
+			rr:termType rr:IRI ;
+		] ;
+	] ;
+
+	rr:predicateObjectMap [
+	 	rr:predicate cidoc:P71_lists ;
+     	rr:objectMap [
+            rr:template "https://kg.virtualtreasury.ie/{ENTITY_TYPE}/{NAME}/{VRTI_ID}"
+        ] ;
+	] ;
+.
+
+<#CONTRIBUTOR>
+	a rr:TriplesMap ;
+
+    rr:logicalTable [ rr:sqlQuery 
+        """
+        SELECT VRTI_ID, NAME, ORIGINAL_CONTRIBUTOR_TEXT, ORIGINAL_CONTRIBUTOR_URL, 'org' AS ENTITY_TYPE 
+        FROM ORGANISATIONS 
+        WHERE VRTI_ID IS NOT NULL AND NAME IS NOT NULL AND ORIGINAL_CONTRIBUTOR_TEXT IS NOT NULL AND ORIGINAL_CONTRIBUTOR_URL IS NOT NULL AND ORIGINAL_CONTRIBUTOR_URL <> ''
+        UNION
+        SELECT VRTI_ID, NAME, ORIGINAL_CONTRIBUTOR_TEXT, ORIGINAL_CONTRIBUTOR_URL, 'office' AS ENTITY_TYPE 
+        FROM OFFICES 
+        WHERE VRTI_ID IS NOT NULL AND NAME IS NOT NULL AND ORIGINAL_CONTRIBUTOR_TEXT IS NOT NULL AND ORIGINAL_CONTRIBUTOR_URL IS NOT NULL AND ORIGINAL_CONTRIBUTOR_URL <> ''
+        UNION
+        SELECT VRTI_ID, NAME, ORIGINAL_CONTRIBUTOR_TEXT, ORIGINAL_CONTRIBUTOR_URL, 'event' AS ENTITY_TYPE 
+        FROM EVENTS 
+        WHERE VRTI_ID IS NOT NULL AND NAME IS NOT NULL AND ORIGINAL_CONTRIBUTOR_TEXT IS NOT NULL AND ORIGINAL_CONTRIBUTOR_URL IS NOT NULL AND ORIGINAL_CONTRIBUTOR_URL <> ''
+        """
+    ] ;
+
+ 	rr:subjectMap [
+		rr:template "https://kg.virtualtreasury.ie/contributor/{ORIGINAL_CONTRIBUTOR_TEXT}" ;
+		rr:class cidoc:E39_Actor  ;
+	] ;
+
+    rr:predicateObjectMap [
+        rr:predicate prov:contributedTo ;
+        rr:objectMap [
+            rr:template "https://kg.virtualtreasury.ie/{ENTITY_TYPE}/{NAME}/{VRTI_ID}"
+        ] ;
+    ] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:object prov:Contributor ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate cidoc:P2_has_type ;
+		rr:object dct:Agent ;
+	] ;
+
+	rr:predicateObjectMap [
+		rr:predicate rdfs:label ;
+		rr:objectMap [
+			rr:column "ORIGINAL_CONTRIBUTOR_TEXT" ;
+		] ;
+	] ;
+
+	# rr:predicateObjectMap [
+	#	rr:predicate schema:url ;
+	#	rr:objectMap [
+	# 		rr:column "ORIGINAL_CONTRIBUTOR_URL" ;
+	# 		rr:termType rr:IRI ;
+	# 	] ;
+	# ] ;
+.

@@ -1,0 +1,21 @@
+[Unit]
+Description=VRTI Explorer V2
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/VRTI-Explorer-V2
+ExecStart=/usr/bin/docker compose -f compose.prod.yaml up -d --build
+ExecStop=/usr/bin/docker compose -f compose.prod.yaml down
+
+# Security hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/VRTI-Explorer-V2
+PrivateTmp=true
+Environment=DOCKER_CONFIG=/tmp/.docker
+
+[Install]
+WantedBy=multi-user.target

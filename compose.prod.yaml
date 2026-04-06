@@ -1,0 +1,95 @@
+services:
+  app:
+    build: .
+    container_name: vrti-explorer
+    restart: unless-stopped
+    expose:
+      - "5001"
+    environment:
+      - FLASK_ENV=production
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: "2.0"
+    depends_on:
+      - redis
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:5001/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+  redis:
+    image: redis:8-alpine
+    container_name: vrti-redis
+    restart: unless-stopped
+    command: ["redis-server", "--bind", "0.0.0.0", "--save", "", "--appendonly", "no"]
+    security_opt:
+      - no-new-privileges:true
+
+  virtuoso:
+    image: openlink/virtuoso-opensource-7
+    container_name: vrti-virtuoso
+    restart: unless-stopped
+    volumes:
+      - virtuoso_data:/var/lib/virtuoso/db
+      - ./virtuoso/conf:/etc/virtuoso-opensource:ro
+    environment:
+      - DBA_PASSWORD=${VIRTUOSO_DBA_PASSWORD:-password}
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:8890/sparql/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  dataloader:
+    image: curlimages/curl
+    container_name: vrti-dataloader
+    depends_on:
+      virtuoso:
+        condition: service_healthy
+    volumes:
+      - ./mappings/output.ttl:/data/output.ttl:ro
+    command:
+      - "-m"
+      - "60"
+      - "--digest"
+      - "--user"
+      - "dba:${VIRTUOSO_DBA_PASSWORD:-password}"
+      - "--verbose"
+      - "--url"
+      - "http://virtuoso:8890/sparql-graph-crud-auth?graph=http://example.com/test1"
+      - "-X"
+      - "POST"
+      - "-T"
+      - "/data/output.ttl"
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: vrti-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  caddy_data:
+  caddy_config:
+  virtuoso_data:

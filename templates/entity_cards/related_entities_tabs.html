@@ -1,0 +1,57 @@
+<section class="mb-5" id="{{ section_id }}-section" style="display: none;">
+    <div class="container section-divider">
+        <div class="section-header">
+            <h1 class="heading-36">{{ section_title }}</h1>
+            {% if section_intro %}
+            <p class="txt-intro">{{ section_intro }}</p>
+            {% endif %}
+        </div>
+
+        {# Tab Navigation #}
+        <div class="d-flex border-bottom mt-3" id="nav-{{ section_id }}">
+            {% for tab in tabs %}
+            <div class="d-flex align-items-center flex-grow-1 p-3 nav-link {% if loop.first %}active{% endif %}"
+                 data-toggle="{{ tab.id }}" style="cursor: pointer;">
+                <div class="me-2">
+                    {{ tab.icon | safe }}
+                </div>
+                <div>
+                    <div class="fw-bold text-dark">
+                        <h1 class="heading-24">{{ tab.label }}</h1>
+                    </div>
+                    <div>
+                        <strong class="entity-count" id="{{ tab.count_id }}">0</strong> results
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {# Results containers for each tab #}
+        {% for tab in tabs %}
+        <div class="result-container mt-3" id="{{ tab.id }}" style="{% if not loop.first %}display: none;{% endif %}">
+            <div class="list-wrapper">
+                <div class="row gy-3">
+                    {# Cards automatically inserted here #}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+
+    </div>
+</section>
+
+<script>
+$(document).on('click', '#nav-{{ section_id }} .nav-link', function() {
+    const $navLink = $(this);
+    const targetId = $navLink.data('toggle');
+
+    // Update active tab
+    $('#nav-{{ section_id }} .nav-link').removeClass('active');
+    $navLink.addClass('active');
+
+    // Show corresponding container
+    $('#{{ section_id }}-section .result-container').hide();
+    $('#' + targetId).show();
+});
+</script>

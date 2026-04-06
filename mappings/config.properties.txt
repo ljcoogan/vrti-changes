@@ -1,0 +1,5 @@
+CSVFiles = data/events.csv;data/offices.csv;data/organisations.csv;data/people.csv;data/officeholders.csv
+mappingFile = mapping.ttl
+prefixFile = mapping.ttl
+outputFile = output.ttl
+format = TURTLE

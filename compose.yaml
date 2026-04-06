@@ -1,0 +1,56 @@
+services:
+  app:
+    build: .
+    container_name: explorer
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    volumes:
+      - ./:/app
+    working_dir: /app
+    depends_on:
+      - redis
+  redis:
+    image: redis:8-alpine
+    container_name: redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--bind", "0.0.0.0", "--save", "", "--appendonly", "no"]
+  virtuoso:
+    image: openlink/virtuoso-opensource-7
+    container_name: virtuoso
+    restart: unless-stopped
+    ports:
+      - "8890:8890"
+    volumes:
+      - ./virtuoso/data:/var/lib/virtuoso/db
+      - ./virtuoso/conf:/etc/virtuoso-opensource
+    environment:
+      - DBA_PASSWORD=password
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://localhost:8890/sparql/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+  dataloader:
+    image: curlimages/curl
+    container_name: dataloader
+    depends_on:
+      virtuoso:
+        condition: service_healthy
+    volumes:
+      - ./mappings/output.ttl:/data/output.ttl
+    command: 
+      - "-m" 
+      - "60" 
+      - "--digest" 
+      - "--user" 
+      - "dba:password" 
+      - "--verbose" 
+      - "--url" 
+      - "http://virtuoso:8890/sparql-graph-crud-auth?graph=http://example.com/test1" 
+      - "-X" 
+      - "POST" 
+      - "-T" 
+      - "/data/output.ttl"
